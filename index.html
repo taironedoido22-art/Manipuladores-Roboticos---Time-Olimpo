@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle do Robô</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #ffffff; --ink: #111827; --quiet: #5b6472; --line: #e3e7ee;
+    --accent: #2563eb; --accent-ink: #ffffff; --ok: #16a34a; --bad: #dc2626; --laser: #e11d48; --warn: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f141b; --card: #18202b; --ink: #eef2f7; --quiet: #9aa5b4; --line: #2a3442;
+            --accent: #3b82f6; --ok: #22c55e; --bad: #f87171; --laser: #fb7185; --warn: #fbbf24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; margin: 4px 0; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+          background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--ok); }
+  .conectar { width: 100%; margin-top: 16px; padding: 16px; font-size: 17px; font-weight: 700;
+              background: var(--accent); color: var(--accent-ink); }
+  .conectar.sair { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+  .aviso { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--card);
+           border: 1px solid var(--warn); color: var(--warn); font-size: 14px; display: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+  .sub { font-size: 14px; color: var(--quiet); margin: 0 0 14px; }
+  .tag { font-size: 13px; font-weight: 600; color: var(--quiet); }
+  .tag.mov { color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { font: inherit; border: none; cursor: pointer; border-radius: 12px; }
+  .hold { padding: 20px 10px; font-size: 18px; font-weight: 700; background: var(--bg); color: var(--ink);
+          border: 2px solid var(--line); user-select: none; -webkit-user-select: none; touch-action: none; }
+  .hold.ativo { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .vel { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; color: var(--quiet); }
+  .vel input { flex: 1; accent-color: var(--accent); }
+  .vel output { min-width: 92px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .toggle { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; background: var(--bg); color: var(--ink);
+            border: 2px solid var(--line); margin-bottom: 12px; }
+  .toggle.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .laser { width: 100%; padding: 20px; font-size: 18px; font-weight: 700; background: var(--bg); color: var(--ink);
+           border: 2px solid var(--line); }
+  .laser.on { background: var(--laser); border-color: var(--laser); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Controle do Robô</h1>
+    <span class="chip"><span id="dBle" class="dot"></span><span id="tBle">Bluetooth: desconectado</span></span>
+  </header>
+
+  <button id="bConectar" class="conectar">Conectar ao robô</button>
+  <div id="aviso" class="aviso"></div>
+
+  <section class="card">
+    <h2>Motor NEMA 17 <span id="sNema" class="tag">solto</span></h2>
+    <p class="sub">Ligue o motor para ele segurar a posição e poder andar. Desligado, ele fica solto e frio.</p>
+    <button id="bEnable" class="toggle">Motor desligado (enable)</button>
+    <div class="row">
+      <button class="hold nema" data-cmd="nema:tras" data-stop="nema:parar">◀ Trás</button>
+      <button class="hold nema" data-cmd="nema:frente" data-stop="nema:parar">Frente ▶</button>
+    </div>
+    <div class="vel">Velocidade
+      <input id="vNema" type="range" min="100" max="2000" step="50" value="600">
+      <output id="oNema">600 passos/s</output>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Motor 28BYJ-48 <span id="sByj" class="tag">parado</span></h2>
+    <p class="sub">Segure o botão para mover. Soltou, parou.</p>
+    <div class="row">
+      <button class="hold" data-cmd="byj:tras" data-stop="byj:parar">◀ Trás</button>
+      <button class="hold" data-cmd="byj:frente" data-stop="byj:parar">Frente ▶</button>
+    </div>
+    <div class="vel">Velocidade
+      <input id="vByj" type="range" min="100" max="900" step="25" value="500">
+      <output id="oByj">500 passos/s</output>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Laser <span id="sLaser" class="tag">desligado</span></h2>
+    <p class="sub">Liga e desliga o módulo MOSFET.</p>
+    <button id="bLaser" class="laser">Ligar laser</button>
+  </section>
+</main>
+
+<script>
+  // Mesmos UUIDs do firmware
+  const SERVICO = "6e7a0001-5b2c-4f3e-9a41-2f6d1c0b7a10";
+  const CMD     = "6e7a0002-5b2c-4f3e-9a41-2f6d1c0b7a10";
+  const ESTADO  = "6e7a0003-5b2c-4f3e-9a41-2f6d1c0b7a10";
+  const REPETIR_MS = 150;   // reenvia o comando enquanto o botão está apertado
+
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let dispositivo = null, chCmd = null, chEstado = null;
+  let est = { en: 0, nema: 0, byj: 0, laser: 0 };
+
+  // ---------- envio em fila (o Bluetooth só aceita uma escrita por vez) ----------
+  const fila = [];
+  let enviando = false;
+  function enviar(cmd) {
+    if (!chCmd) return;
+    if (fila.length && fila[fila.length - 1] === cmd) return;   // não acumula repetições
+    fila.push(cmd);
+    if (!enviando) processar();
+  }
+  async function processar() {
+    enviando = true;
+    while (fila.length && chCmd) {
+      const cmd = fila.shift();
+      try {
+        const dados = enc.encode(cmd);
+        if (chCmd.writeValueWithoutResponse) await chCmd.writeValueWithoutResponse(dados);
+        else await chCmd.writeValue(dados);
+      } catch (e) { console.warn("falha ao enviar", cmd, e); }
+    }
+    enviando = false;
+  }
+
+  // ---------- interface ----------
+  function atualizar() {
+    const ok = !!chCmd;
+    $("dBle").classList.toggle("on", ok);
+    $("tBle").textContent = ok ? "Bluetooth: " + (dispositivo.name || "conectado") : "Bluetooth: desconectado";
+    $("bConectar").textContent = ok ? "Desconectar" : "Conectar ao robô";
+    $("bConectar").classList.toggle("sair", ok);
+    document.querySelectorAll(".hold, .laser, .toggle").forEach(b => b.disabled = !ok);
+    document.querySelectorAll(".hold.nema").forEach(b => b.disabled = !ok || !est.en);
+    // botão desabilitado com o dedo em cima: para de reenviar na hora
+    document.querySelectorAll(".hold").forEach(b => { if (b.disabled && b._soltar) b._soltar(); });
+
+    const nome = d => d > 0 ? "frente" : d < 0 ? "trás" : "parado";
+    $("sNema").textContent = !est.en ? "solto" : nome(est.nema);
+    $("sNema").classList.toggle("mov", est.nema !== 0);
+    $("bEnable").textContent = est.en ? "Motor ligado (enable) · toque para soltar" : "Motor desligado (enable) · toque para ligar";
+    $("bEnable").classList.toggle("on", !!est.en);
+    $("sByj").textContent = nome(est.byj); $("sByj").classList.toggle("mov", est.byj !== 0);
+    $("sLaser").textContent = est.laser ? "ligado" : "desligado";
+    $("bLaser").textContent = est.laser ? "Desligar laser" : "Ligar laser";
+    $("bLaser").classList.toggle("on", !!est.laser);
+  }
+
+  function avisar(txt) { $("aviso").textContent = txt; $("aviso").style.display = txt ? "block" : "none"; }
+
+  // ---------- conexão ----------
+  async function conectar() {
+    avisar("");
+    if (!navigator.bluetooth) {
+      avisar("Este navegador não tem Bluetooth na web. Use o Chrome ou o Edge no computador ou no Android. No iPhone, use o app Bluefy.");
+      return;
+    }
+    try {
+      dispositivo = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICO] }] });
+      dispositivo.addEventListener("gattserverdisconnected", aoDesconectar);
+      const gatt = await dispositivo.gatt.connect();
+      const servico = await gatt.getPrimaryService(SERVICO);
+      chCmd = await servico.getCharacteristic(CMD);
+      chEstado = await servico.getCharacteristic(ESTADO);
+      chEstado.addEventListener("characteristicvaluechanged", ev => {
+        try { est = JSON.parse(dec.decode(ev.target.value)); atualizar(); } catch (e) {}
+      });
+      await chEstado.startNotifications();
+      atualizar();
+      enviar("ping");
+    } catch (e) {
+      if (e && e.name !== "NotFoundError") avisar("Não deu para conectar: " + e.message);
+      chCmd = null; atualizar();
+    }
+  }
+
+  function aoDesconectar() {
+    chCmd = null; chEstado = null; fila.length = 0;
+    est = { en: 0, nema: 0, byj: 0, laser: 0 };
+    soltarTodos();
+    atualizar();
+  }
+
+  $("bConectar").addEventListener("click", () => {
+    if (chCmd && dispositivo) dispositivo.gatt.disconnect(); else conectar();
+  });
+
+  // ---------- botões de segurar ----------
+  const soltadores = [];
+  function soltarTodos() { soltadores.forEach(f => f()); }
+  document.querySelectorAll(".hold").forEach(b => {
+    let timer = null;
+    const comecar = ev => {
+      ev.preventDefault();
+      if (b.disabled || timer) return;
+      try { b.setPointerCapture(ev.pointerId); } catch (e) {}
+      b.classList.add("ativo");
+      enviar(b.dataset.cmd);
+      timer = setInterval(() => enviar(b.dataset.cmd), REPETIR_MS);
+    };
+    const soltar = () => {
+      if (!timer) return;
+      clearInterval(timer); timer = null;
+      b.classList.remove("ativo");
+      enviar(b.dataset.stop);
+    };
+    soltadores.push(soltar);
+    b._soltar = soltar;
+    b.addEventListener("pointerdown", comecar);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => b.addEventListener(n, soltar));
+    b.addEventListener("contextmenu", ev => ev.preventDefault());
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) soltarTodos(); });
+
+  // ---------- enable, velocidades e laser ----------
+  $("bEnable").addEventListener("click", () => enviar(est.en ? "en:off" : "en:on"));
+  [["vNema", "oNema", "nema:vel:"], ["vByj", "oByj", "byj:vel:"]].forEach(([inp, out, cmd]) => {
+    $(inp).addEventListener("input", () => { $(out).textContent = $(inp).value + " passos/s"; });
+    $(inp).addEventListener("change", () => enviar(cmd + $(inp).value));
+  });
+  $("bLaser").addEventListener("click", () => enviar(est.laser ? "laser:off" : "laser:on"));
+
+  atualizar();
+</script>
+</body>
+</html>
