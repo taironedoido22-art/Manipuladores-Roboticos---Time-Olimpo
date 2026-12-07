@@ -3,157 +3,199 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle do Robô</title>
+<title>Robô Pintor</title>
 <style>
   :root {
     --bg: #f3f5f8; --card: #ffffff; --ink: #111827; --quiet: #5b6472; --line: #e3e7ee;
     --accent: #2563eb; --accent-ink: #ffffff; --ok: #16a34a; --bad: #dc2626; --laser: #e11d48; --warn: #b45309;
+    --area: rgba(37, 99, 235, .10); --cel: rgba(225, 29, 72, .22);
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0f141b; --card: #18202b; --ink: #eef2f7; --quiet: #9aa5b4; --line: #2a3442;
-            --accent: #3b82f6; --ok: #22c55e; --bad: #f87171; --laser: #fb7185; --warn: #fbbf24; }
+            --accent: #3b82f6; --ok: #22c55e; --bad: #f87171; --laser: #fb7185; --warn: #fbbf24;
+            --area: rgba(59, 130, 246, .16); --cel: rgba(251, 113, 133, .30); }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 130px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   h1 { font-size: 24px; margin: 4px 0; }
   .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
           background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
   .dot.on { background: var(--ok); }
-  .conectar { width: 100%; margin-top: 16px; padding: 16px; font-size: 17px; font-weight: 700;
-              background: var(--accent); color: var(--accent-ink); }
-  .conectar.sair { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+  button { font: inherit; border: none; cursor: pointer; border-radius: 12px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primario { width: 100%; padding: 16px; font-size: 17px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+  .secundario { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; background: var(--bg); color: var(--ink); border: 2px solid var(--line); }
   .aviso { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--card);
            border: 1px solid var(--warn); color: var(--warn); font-size: 14px; display: none; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; }
-  .card h2 { font-size: 18px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+  .card h2 { font-size: 18px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .sub { font-size: 14px; color: var(--quiet); margin: 0 0 14px; }
   .tag { font-size: 13px; font-weight: 600; color: var(--quiet); }
-  .tag.mov { color: var(--accent); }
+  .tag.ok { color: var(--ok); } .tag.bad { color: var(--bad); }
+  .pos { display: flex; gap: 10px; margin-bottom: 14px; }
+  .pos div { flex: 1; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .pos small { display: block; font-size: 12px; color: var(--quiet); }
+  .pos b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  label { font-size: 13px; color: var(--quiet); display: block; }
+  input[type=number] { width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+                       background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+  input.erro { border-color: var(--bad); }
+  .lim { font-size: 12px; color: var(--quiet); }
+  .previa { display: grid; grid-template-columns: 1fr; margin: 14px 0; }
+  .previa svg { width: 100%; max-height: 380px; }
+  .msg { font-size: 14px; min-height: 20px; margin: 0 0 10px; color: var(--quiet); }
+  .msg.bad { color: var(--bad); }
+  .barra { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+  .barra div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  button { font: inherit; border: none; cursor: pointer; border-radius: 12px; }
-  .hold { padding: 20px 10px; font-size: 18px; font-weight: 700; background: var(--bg); color: var(--ink);
+  .hold { padding: 18px 10px; font-size: 17px; font-weight: 700; background: var(--bg); color: var(--ink);
           border: 2px solid var(--line); user-select: none; -webkit-user-select: none; touch-action: none; }
   .hold.ativo { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  .vel { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; color: var(--quiet); }
+  .toggle { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; background: var(--bg); color: var(--ink);
+            border: 2px solid var(--line); margin: 4px 0 12px; }
+  .toggle.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .toggle.laser.on { background: var(--laser); border-color: var(--laser); }
+  .vel { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 14px; color: var(--quiet); }
   .vel input { flex: 1; accent-color: var(--accent); }
   .vel output { min-width: 92px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .toggle { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; background: var(--bg); color: var(--ink);
-            border: 2px solid var(--line); margin-bottom: 12px; }
-  .toggle.on { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .laser { width: 100%; padding: 20px; font-size: 18px; font-weight: 700; background: var(--bg); color: var(--ink);
-           border: 2px solid var(--line); }
-  .laser.on { background: var(--laser); border-color: var(--laser); color: #fff; }
+  h3 { font-size: 15px; margin: 16px 0 8px; }
+  details summary { cursor: pointer; font-size: 18px; font-weight: 700; }
+  .rodape { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .rodape div { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .stop { padding: 18px; font-size: 20px; font-weight: 800; letter-spacing: .04em; background: var(--bad); color: #fff; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Controle do Robô</h1>
+    <h1>Robô Pintor</h1>
     <span class="chip"><span id="dBle" class="dot"></span><span id="tBle">Bluetooth: desconectado</span></span>
   </header>
-
-  <button id="bConectar" class="conectar">Conectar ao robô</button>
+  <button id="bConectar" class="primario" style="margin-top:16px">Conectar ao robô</button>
   <div id="aviso" class="aviso"></div>
 
+  <!-- 1. Posição inicial -->
   <section class="card">
-    <h2>Motor NEMA 17 <span id="sNema" class="tag">solto</span></h2>
-    <p class="sub">Ligue o motor para ele segurar a posição e poder andar. Desligado, ele fica solto e frio.</p>
-    <button id="bEnable" class="toggle">Motor desligado (enable)</button>
-    <div class="row">
-      <button class="hold nema" data-cmd="nema:tras" data-stop="nema:parar">◀ Trás</button>
-      <button class="hold nema" data-cmd="nema:frente" data-stop="nema:parar">Frente ▶</button>
+    <h2>1. Posição inicial <span id="sZero" class="tag bad">não definida</span></h2>
+    <p class="sub">Deixe o elevador todo embaixo e o carro do laser encostado no batente do trilho. Depois confirme aqui.</p>
+    <div class="pos">
+      <div><small>Altura do laser</small><b id="pZ">—</b> mm</div>
+      <div><small>Lateral (do batente)</small><b id="pY">—</b> mm</div>
     </div>
-    <div class="vel">Velocidade
-      <input id="vNema" type="range" min="100" max="2000" step="50" value="600">
-      <output id="oNema">600 passos/s</output>
-    </div>
+    <button id="bZerar" class="secundario">Estou na posição inicial</button>
   </section>
 
+  <!-- 2. Área -->
   <section class="card">
-    <h2>Motor 28BYJ-48 <span id="sByj" class="tag">parado</span></h2>
-    <p class="sub">Segure o botão para mover. Soltou, parou.</p>
-    <div class="row">
-      <button class="hold" data-cmd="byj:tras" data-stop="byj:parar">◀ Trás</button>
-      <button class="hold" data-cmd="byj:frente" data-stop="byj:parar">Frente ▶</button>
+    <h2>2. Área a pintar <span id="sJob" class="tag">parado</span></h2>
+    <p class="sub">Medidas em mm a partir da posição inicial. O canto de referência é o de baixo, do lado do batente.</p>
+    <div class="campos">
+      <label>Largura <span id="limY" class="lim"></span><input id="fLarg" type="number" min="1" step="1" value="120"></label>
+      <label>Altura <span id="limZ" class="lim"></span><input id="fAlt" type="number" min="1" step="1" value="180"></label>
+      <label>Começa a (lateral)<input id="fY0" type="number" min="0" step="1" value="0"></label>
+      <label>Começa a (altura)<input id="fZ0" type="number" min="0" step="1" value="0"></label>
+      <label>Colunas de quadradinhos<input id="fCols" type="number" min="1" max="10" step="1" value="3"></label>
+      <label>Linhas de quadradinhos<input id="fLins" type="number" min="1" max="10" step="1" value="4"></label>
+      <label>Espaço entre traços<input id="fEsp" type="number" min="0.5" max="50" step="0.5" value="5"></label>
+      <label>Tempo estimado (min)<input id="fTempo" type="number" disabled></label>
     </div>
-    <div class="vel">Velocidade
-      <input id="vByj" type="range" min="100" max="900" step="25" value="500">
-      <output id="oByj">500 passos/s</output>
-    </div>
+    <div class="previa"><svg id="svg" viewBox="0 0 300 380" role="img" aria-label="Prévia da área"></svg></div>
+    <p id="msg" class="msg"></p>
+    <button id="bPintar" class="primario">Começar a pintar</button>
+    <div class="barra"><div id="barra"></div></div>
   </section>
 
+  <!-- 3. Manual -->
   <section class="card">
-    <h2>Laser <span id="sLaser" class="tag">desligado</span></h2>
-    <p class="sub">Liga e desliga o módulo MOSFET.</p>
-    <button id="bLaser" class="laser">Ligar laser</button>
+    <details>
+      <summary>Movimento manual</summary>
+      <p class="sub" style="margin-top:10px">Para posicionar e testar. Fica bloqueado enquanto pinta.</p>
+      <h3>Elevador (NEMA 17)</h3>
+      <button id="bEnable" class="toggle">Motor solto · toque para ligar</button>
+      <div class="row">
+        <button class="hold z" data-cmd="z:descer" data-stop="z:parar">▼ Descer</button>
+        <button class="hold z" data-cmd="z:subir" data-stop="z:parar">▲ Subir</button>
+      </div>
+      <div class="vel">Velocidade
+        <input id="vZ" type="range" min="1000" max="16000" step="500" value="8000"><output id="oZ">8000 passos/s</output>
+      </div>
+      <h3>Trilho do laser (28BYJ-48)</h3>
+      <div class="row">
+        <button class="hold" data-cmd="y:inicio" data-stop="y:parar">◀ Batente</button>
+        <button class="hold" data-cmd="y:fim" data-stop="y:parar">Fim ▶</button>
+      </div>
+      <div class="vel">Velocidade
+        <input id="vY" type="range" min="100" max="900" step="25" value="600"><output id="oY">600 passos/s</output>
+      </div>
+      <h3>Laser</h3>
+      <button id="bLaser" class="toggle laser">Laser desligado · toque para ligar</button>
+    </details>
   </section>
 </main>
 
+<div class="rodape"><div>
+  <button id="bStop" class="stop">STOP</button>
+  <button id="bInicio" class="secundario">Voltar ao início</button>
+</div></div>
+
 <script>
-  // Mesmos UUIDs do firmware
   const SERVICO = "6e7a0001-5b2c-4f3e-9a41-2f6d1c0b7a10";
   const CMD     = "6e7a0002-5b2c-4f3e-9a41-2f6d1c0b7a10";
   const ESTADO  = "6e7a0003-5b2c-4f3e-9a41-2f6d1c0b7a10";
-  const REPETIR_MS = 150;   // reenvia o comando enquanto o botão está apertado
+  const REPETIR_MS = 150;
+  const MEIOS_PASSOS_MM_Y = 4096 / 62.83;   // igual ao firmware (para estimar o tempo)
 
   const $ = id => document.getElementById(id);
   const enc = new TextEncoder(), dec = new TextDecoder();
   let dispositivo = null, chCmd = null, chEstado = null;
-  let est = { en: 0, nema: 0, byj: 0, laser: 0 };
+  let est = { en: 0, l: 0, j: 0, zr: 0, z: 0, y: 0, c: 0, tc: 0, p: 0, lz: 202, ly: 136, vz: 8000, vy: 600, e: "" };
 
-  // ---------- envio em fila (o Bluetooth só aceita uma escrita por vez) ----------
+  // ---------- fila do Bluetooth (uma operação por vez) ----------
   const fila = [];
-  let enviando = false;
+  let ocupado = false;
   function enviar(cmd) {
     if (!chCmd) return;
-    if (fila.length && fila[fila.length - 1] === cmd) return;   // não acumula repetições
-    fila.push(cmd);
-    if (!enviando) processar();
+    const ult = fila[fila.length - 1];
+    if (ult && ult.w === cmd) return;
+    fila.push({ w: cmd });
+    if (!ocupado) processar();
+  }
+  function urgente(cmd) {                       // STOP passa na frente de tudo
+    if (!chCmd) return;
+    fila.length = 0;
+    fila.push({ w: cmd });
+    if (!ocupado) processar();
+  }
+  function lerEstado() {
+    if (!chEstado || fila.some(o => o.r)) return;
+    fila.push({ r: true });
+    if (!ocupado) processar();
   }
   async function processar() {
-    enviando = true;
+    ocupado = true;
     while (fila.length && chCmd) {
-      const cmd = fila.shift();
+      const op = fila.shift();
       try {
-        const dados = enc.encode(cmd);
-        if (chCmd.writeValueWithoutResponse) await chCmd.writeValueWithoutResponse(dados);
-        else await chCmd.writeValue(dados);
-      } catch (e) { console.warn("falha ao enviar", cmd, e); }
+        if (op.r) receber(await chEstado.readValue());
+        else if (chCmd.writeValueWithoutResponse) await chCmd.writeValueWithoutResponse(enc.encode(op.w));
+        else await chCmd.writeValue(enc.encode(op.w));
+      } catch (e) { console.warn("Bluetooth:", e); }
     }
-    enviando = false;
+    ocupado = false;
   }
-
-  // ---------- interface ----------
-  function atualizar() {
-    const ok = !!chCmd;
-    $("dBle").classList.toggle("on", ok);
-    $("tBle").textContent = ok ? "Bluetooth: " + (dispositivo.name || "conectado") : "Bluetooth: desconectado";
-    $("bConectar").textContent = ok ? "Desconectar" : "Conectar ao robô";
-    $("bConectar").classList.toggle("sair", ok);
-    document.querySelectorAll(".hold, .laser, .toggle").forEach(b => b.disabled = !ok);
-    document.querySelectorAll(".hold.nema").forEach(b => b.disabled = !ok || !est.en);
-    // botão desabilitado com o dedo em cima: para de reenviar na hora
-    document.querySelectorAll(".hold").forEach(b => { if (b.disabled && b._soltar) b._soltar(); });
-
-    const nome = d => d > 0 ? "frente" : d < 0 ? "trás" : "parado";
-    $("sNema").textContent = !est.en ? "solto" : nome(est.nema);
-    $("sNema").classList.toggle("mov", est.nema !== 0);
-    $("bEnable").textContent = est.en ? "Motor ligado (enable) · toque para soltar" : "Motor desligado (enable) · toque para ligar";
-    $("bEnable").classList.toggle("on", !!est.en);
-    $("sByj").textContent = nome(est.byj); $("sByj").classList.toggle("mov", est.byj !== 0);
-    $("sLaser").textContent = est.laser ? "ligado" : "desligado";
-    $("bLaser").textContent = est.laser ? "Desligar laser" : "Ligar laser";
-    $("bLaser").classList.toggle("on", !!est.laser);
+  function receber(dv) {
+    try { est = JSON.parse(dec.decode(dv)); atualizar(); }
+    catch (e) { lerEstado(); }                   // notificação cortada: lê o valor inteiro
   }
-
-  function avisar(txt) { $("aviso").textContent = txt; $("aviso").style.display = txt ? "block" : "none"; }
 
   // ---------- conexão ----------
+  function avisar(t) { $("aviso").textContent = t; $("aviso").style.display = t ? "block" : "none"; }
   async function conectar() {
     avisar("");
     if (!navigator.bluetooth) {
@@ -164,12 +206,10 @@
       dispositivo = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICO] }] });
       dispositivo.addEventListener("gattserverdisconnected", aoDesconectar);
       const gatt = await dispositivo.gatt.connect();
-      const servico = await gatt.getPrimaryService(SERVICO);
-      chCmd = await servico.getCharacteristic(CMD);
-      chEstado = await servico.getCharacteristic(ESTADO);
-      chEstado.addEventListener("characteristicvaluechanged", ev => {
-        try { est = JSON.parse(dec.decode(ev.target.value)); atualizar(); } catch (e) {}
-      });
+      const s = await gatt.getPrimaryService(SERVICO);
+      chCmd = await s.getCharacteristic(CMD);
+      chEstado = await s.getCharacteristic(ESTADO);
+      chEstado.addEventListener("characteristicvaluechanged", ev => receber(ev.target.value));
       await chEstado.startNotifications();
       atualizar();
       enviar("ping");
@@ -178,19 +218,156 @@
       chCmd = null; atualizar();
     }
   }
-
   function aoDesconectar() {
     chCmd = null; chEstado = null; fila.length = 0;
-    est = { en: 0, nema: 0, byj: 0, laser: 0 };
-    soltarTodos();
-    atualizar();
+    est = Object.assign({}, est, { en: 0, l: 0, j: 0 });
+    soltarTodos(); atualizar();
+  }
+  $("bConectar").addEventListener("click", () => { if (chCmd && dispositivo) dispositivo.gatt.disconnect(); else conectar(); });
+
+  // ---------- área: leitura, validação e prévia ----------
+  const num = id => parseFloat($(id).value);
+  function lerArea() {
+    return { y0: num("fY0"), z0: num("fZ0"), larg: num("fLarg"), alt: num("fAlt"),
+             cols: Math.round(num("fCols")), lins: Math.round(num("fLins")), esp: num("fEsp") };
+  }
+  function validar(a) {
+    const erros = {};
+    if (!(a.larg >= 1)) erros.fLarg = "Largura inválida.";
+    if (!(a.alt >= 1)) erros.fAlt = "Altura inválida.";
+    if (!(a.y0 >= 0)) erros.fY0 = "Início lateral inválido.";
+    if (!(a.z0 >= 0)) erros.fZ0 = "Início vertical inválido.";
+    if (!(a.cols >= 1 && a.cols <= 10)) erros.fCols = "Colunas: de 1 a 10.";
+    if (!(a.lins >= 1 && a.lins <= 10)) erros.fLins = "Linhas: de 1 a 10.";
+    if (!(a.esp >= 0.5 && a.esp <= 50)) erros.fEsp = "Espaço entre traços: de 0,5 a 50 mm.";
+    if (a.y0 + a.larg > est.ly) erros.fLarg = `Passa do limite lateral: início + largura até ${est.ly} mm.`;
+    if (a.z0 + a.alt > est.lz) erros.fAlt = `Passa do limite de altura: início + altura até ${est.lz} mm.`;
+    return erros;
+  }
+  function estimativa(a) {
+    const n = Math.ceil((a.alt / a.lins) / a.esp - 0.001) + 1;
+    const tracos = a.cols * a.lins * n;
+    if (tracos * 4 > 4000) return null;
+    const mmPorS = (est.vy || 600) / MEIOS_PASSOS_MM_Y;
+    const seg = tracos * ((a.larg / a.cols) / mmPorS + 0.6);
+    return { tracos, min: seg / 60 };
   }
 
-  $("bConectar").addEventListener("click", () => {
-    if (chCmd && dispositivo) dispositivo.gatt.disconnect(); else conectar();
+  const SVG_W = 300, SVG_H = 380, PAD = 34;
+  function desenhar(a, erros) {
+    const s = Math.min((SVG_W - PAD - 10) / est.ly, (SVG_H - PAD - 16) / est.lz);
+    const X = y => PAD + y * s, Y = z => SVG_H - PAD + 6 - z * s;
+    const ok = !Object.keys(erros).length;
+    let h = "";
+    h += `<rect x="${X(0)}" y="${Y(est.lz)}" width="${est.ly * s}" height="${est.lz * s}" fill="none" stroke="var(--quiet)" stroke-dasharray="5 4" rx="3"/>`;
+    h += `<text x="${X(est.ly / 2)}" y="${Y(est.lz) - 6}" text-anchor="middle" font-size="11" fill="var(--quiet)">área útil ${est.ly} × ${est.lz} mm</text>`;
+    h += `<text x="${X(0)}" y="${SVG_H - 6}" font-size="11" fill="var(--quiet)">batente</text>`;
+    h += `<text x="${X(0) - 6}" y="${Y(0)}" text-anchor="end" font-size="11" fill="var(--quiet)">0</text>`;
+    h += `<text x="${X(0) - 6}" y="${Y(est.lz) + 10}" text-anchor="end" font-size="11" fill="var(--quiet)">${est.lz}</text>`;
+    if (a.larg > 0 && a.alt > 0 && a.cols >= 1 && a.lins >= 1 && a.y0 >= 0 && a.z0 >= 0) {
+      const cw = a.larg / a.cols, ch = a.alt / a.lins;
+      const cor = ok ? "var(--accent)" : "var(--bad)";
+      h += `<rect x="${X(a.y0)}" y="${Y(a.z0 + a.alt)}" width="${a.larg * s}" height="${a.alt * s}" fill="var(--area)" stroke="${cor}" stroke-width="2"/>`;
+      // ordem de pintura: fileira de cima primeiro, colunas em zigue-zague (igual ao firmware)
+      let n = 0;
+      for (let r = 0; r < a.lins; r++) {
+        for (let k = 0; k < a.cols; k++) {
+          const c = (r % 2 === 0) ? k : a.cols - 1 - k;
+          n++;
+          const x0 = X(a.y0 + c * cw), y0 = Y(a.z0 + a.alt - r * ch);
+          if (est.j === 1 && est.c === n) h += `<rect x="${x0}" y="${y0}" width="${cw * s}" height="${ch * s}" fill="var(--cel)"/>`;
+          if (n <= est.c - 1 && est.j === 1) h += `<rect x="${x0}" y="${y0}" width="${cw * s}" height="${ch * s}" fill="var(--area)"/>`;
+          if (cw * s > 16 && ch * s > 14) h += `<text x="${x0 + cw * s / 2}" y="${y0 + ch * s / 2 + 4}" text-anchor="middle" font-size="11" fill="var(--quiet)">${n}</text>`;
+        }
+      }
+      for (let c = 1; c < a.cols; c++) h += `<line x1="${X(a.y0 + c * cw)}" y1="${Y(a.z0)}" x2="${X(a.y0 + c * cw)}" y2="${Y(a.z0 + a.alt)}" stroke="${cor}" stroke-width="1"/>`;
+      for (let r = 1; r < a.lins; r++) h += `<line x1="${X(a.y0)}" y1="${Y(a.z0 + r * ch)}" x2="${X(a.y0 + a.larg)}" y2="${Y(a.z0 + r * ch)}" stroke="${cor}" stroke-width="1"/>`;
+    }
+    if (chCmd && est.zr) {
+      h += `<circle cx="${X(est.y)}" cy="${Y(est.z)}" r="6" fill="${est.l ? "var(--laser)" : "var(--ink)"}" stroke="var(--card)" stroke-width="2"/>`;
+    }
+    $("svg").innerHTML = h;
+  }
+
+  const MSG_ERRO = {
+    zero: "Toque em “Estou na posição inicial” antes de pintar.",
+    lim: "A área passa dos limites do robô.",
+    ops: "Traços demais: aumente o espaço entre traços ou diminua a área.",
+    par: "Algum valor está fora do permitido.",
+    ocup: "O robô já está trabalhando. Use STOP antes."
+  };
+
+  // ---------- atualização da tela ----------
+  function atualizar() {
+    const ok = !!chCmd, livre = ok && est.j === 0;
+    $("dBle").classList.toggle("on", ok);
+    $("tBle").textContent = ok ? "Bluetooth: " + (dispositivo.name || "conectado") : "Bluetooth: desconectado";
+    $("bConectar").textContent = ok ? "Desconectar" : "Conectar ao robô";
+
+    $("sZero").textContent = est.zr ? "definida" : "não definida";
+    $("sZero").className = "tag " + (est.zr ? "ok" : "bad");
+    $("pZ").textContent = ok && est.zr ? est.z.toFixed(1) : "—";
+    $("pY").textContent = ok && est.zr ? est.y.toFixed(1) : "—";
+    $("limY").textContent = `(até ${est.ly})`;
+    $("limZ").textContent = `(até ${est.lz})`;
+
+    const a = lerArea(), erros = validar(a);
+    ["fLarg", "fAlt", "fY0", "fZ0", "fCols", "fLins", "fEsp"].forEach(id => $(id).classList.toggle("erro", !!erros[id]));
+    const est2 = estimativa(a);
+    $("fTempo").value = est2 ? Math.max(1, Math.round(est2.min)) : "";
+    $("fTempo").placeholder = est2 ? "" : "—";
+
+    let msg = "", ruim = false;
+    if (est.e) { msg = MSG_ERRO[est.e] || "Erro: " + est.e; ruim = true; }
+    else if (Object.keys(erros).length) { msg = Object.values(erros)[0]; ruim = true; }
+    else if (est2 === null) { msg = MSG_ERRO.ops; ruim = true; }
+    else if (est.j === 1) msg = `Pintando quadradinho ${est.c} de ${est.tc} · ${est.p}%`;
+    else if (est.j === 2) msg = "Voltando ao início…";
+    else if (!est.zr && ok) msg = "Defina a posição inicial no passo 1.";
+    else if (est2) msg = `${a.cols * a.lins} quadradinhos · ${est2.tracos} traços · cerca de ${Math.max(1, Math.round(est2.min))} min`;
+    $("msg").textContent = msg; $("msg").classList.toggle("bad", ruim);
+
+    $("sJob").textContent = ["parado", "pintando", "voltando"][est.j] || "parado";
+    $("barra").style.width = (est.j === 1 ? est.p : 0) + "%";
+    $("bPintar").disabled = !livre || !est.zr || Object.keys(erros).length > 0 || est2 === null;
+    $("bZerar").disabled = !livre;
+    $("bInicio").disabled = !ok || !est.zr;
+    $("bStop").disabled = !ok;
+    document.querySelectorAll("main input[type=number]").forEach(i => { if (i.id !== "fTempo") i.disabled = est.j !== 0; });
+
+    $("bEnable").disabled = !livre;
+    $("bEnable").textContent = est.en ? "Motor ligado · toque para soltar" : "Motor solto · toque para ligar";
+    $("bEnable").classList.toggle("on", !!est.en);
+    $("bLaser").disabled = !livre;
+    $("bLaser").textContent = est.l ? "Laser ligado · toque para desligar" : "Laser desligado · toque para ligar";
+    $("bLaser").classList.toggle("on", !!est.l);
+    document.querySelectorAll(".hold").forEach(b => b.disabled = !livre);
+    document.querySelectorAll(".hold.z").forEach(b => b.disabled = !livre || !est.en);
+    document.querySelectorAll(".hold").forEach(b => { if (b.disabled && b._soltar) b._soltar(); });
+
+    desenhar(a, erros);
+  }
+  ["fLarg", "fAlt", "fY0", "fZ0", "fCols", "fLins", "fEsp"].forEach(id => $(id).addEventListener("input", () => {
+    if (est.e === "lim" || est.e === "par" || est.e === "ops") est.e = "";
+    atualizar();
+  }));
+
+  // ---------- botões ----------
+  $("bZerar").addEventListener("click", () => enviar("zerar"));
+  $("bPintar").addEventListener("click", () => {
+    const a = lerArea();
+    enviar(`pintar:${a.y0},${a.z0},${a.larg},${a.alt},${a.cols},${a.lins},${a.esp}`);
+  });
+  $("bStop").addEventListener("click", () => urgente("stop"));
+  $("bInicio").addEventListener("click", () => enviar("inicio"));
+  $("bEnable").addEventListener("click", () => enviar(est.en ? "en:off" : "en:on"));
+  $("bLaser").addEventListener("click", () => enviar(est.l ? "laser:off" : "laser:on"));
+  [["vZ", "oZ", "vz:"], ["vY", "oY", "vy:"]].forEach(([inp, out, cmd]) => {
+    $(inp).addEventListener("input", () => { $(out).textContent = $(inp).value + " passos/s"; });
+    $(inp).addEventListener("change", () => enviar(cmd + $(inp).value));
   });
 
-  // ---------- botões de segurar ----------
+  // segurar para mover (manual)
   const soltadores = [];
   function soltarTodos() { soltadores.forEach(f => f()); }
   document.querySelectorAll(".hold").forEach(b => {
@@ -209,21 +386,12 @@
       b.classList.remove("ativo");
       enviar(b.dataset.stop);
     };
-    soltadores.push(soltar);
-    b._soltar = soltar;
+    soltadores.push(soltar); b._soltar = soltar;
     b.addEventListener("pointerdown", comecar);
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => b.addEventListener(n, soltar));
     b.addEventListener("contextmenu", ev => ev.preventDefault());
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) soltarTodos(); });
-
-  // ---------- enable, velocidades e laser ----------
-  $("bEnable").addEventListener("click", () => enviar(est.en ? "en:off" : "en:on"));
-  [["vNema", "oNema", "nema:vel:"], ["vByj", "oByj", "byj:vel:"]].forEach(([inp, out, cmd]) => {
-    $(inp).addEventListener("input", () => { $(out).textContent = $(inp).value + " passos/s"; });
-    $(inp).addEventListener("change", () => enviar(cmd + $(inp).value));
-  });
-  $("bLaser").addEventListener("click", () => enviar(est.laser ? "laser:off" : "laser:on"));
 
   atualizar();
 </script>
